@@ -649,7 +649,7 @@ function openProfileModal(facility) {
   profileBadge.textContent = getMarkerLabel(facility);
   profileTypeLabel.textContent = `${typeLabel}${facility.source === 'overpass' ? ' • Data live' : ' • Profil demo'}`;
   profileTypeChip.textContent = typeLabel;
-  profileDistance.textContent = `${kmText(facility.distance)} dari lokasi acuan`;
+ profileDistance.textContent = `${kmText(facility.distance)} • ${etaText(facility.distance)} dari lokasi acuan`;
   profileServices.textContent = facility.source === 'overpass'
     ? [facility.tags?.amenity, facility.tags?.healthcare, facility.tags?.emergency === 'yes' ? 'IGD' : null].filter(Boolean).join(' • ') || 'Fasilitas medis'
     : (facility.tags?.services || ['umum']).join(' • ');
@@ -657,7 +657,10 @@ function openProfileModal(facility) {
     ? (facility.tags?.services?.join(' • ') || 'Layanan tersedia')
     : (facility.tags?.services || ['umum']).join(' • ');
   profileAddress.textContent = `${facility.city || regionSuggestions[facility.region]?.label || 'Lokasi terdeteksi dari peta'} • ${sourceLabel}`;
-  profilePriority.textContent = priorityLabel;
+  const igdStatus = ['Tersedia', 'Sibuk', 'Tersedia'][facility.name.length % 3];
+profilePriority.textContent = facility.tags?.emergency === 'yes'
+  ? `${priorityLabel} • IGD: ${igdStatus} (demo)`
+  : priorityLabel;
   profileAction.href = `https://www.google.com/maps/search/?api=1&query=${facility.latlng[0]},${facility.latlng[1]}`;
   profileModal.hidden = false;
   profileModal.removeAttribute('hidden');
@@ -849,9 +852,11 @@ function normalize(text = '') {
   return text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ');
 }
 
-function kmText(distance) {
-  if (!Number.isFinite(distance)) return '-';
-  return distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`;
+function etaText(km) {
+  if (!Number.isFinite(km)) return '-';
+  const menit = Math.max(1, Math.round((km / 40) * 60)); // asumsi 40 km/jam
+  return `±${menit} menit`;
+
 }
 
 function getFacilityType(facility) {
@@ -1223,7 +1228,7 @@ function renderHospitalList() {
       </div>
       <div class="hospital-item-meta">
         <div class="facility-badge">${getFacilityLabel(hospital)}</div>
-        <b>${kmText(hospital.distance)}</b>
+        <b>${kmText(hospital.distance)} • ${etaText(hospital.distance)}</b>
         <small>${hospital.source === 'overpass' ? 'OpenStreetMap' : 'Seed nasional'}</small>
       </div>
     `;
